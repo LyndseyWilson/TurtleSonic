@@ -114,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 .preferredColorScheme(.dark)
         )
 
-        // `MenuBarIcon` is a wide ~2:1 (44×22pt) asset, not a square SF Symbol.
+        // `MenuBarIcon` is a wide ~2:1 (34×18pt) asset, not a square SF Symbol.
         // `.squareLength` forces the button into a square frame equal to the
         // status bar's thickness, which clips a non-square image instead of
         // letting it lay out at its own aspect ratio. `.variableLength` sizes
@@ -138,16 +138,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
             // Green dot just under the turtle's head while any other app is capturing
             // microphone input (e.g. the user is on a call). The icon is centered in
-            // the button and is 42x22pt with the head at its right; the offsets below
+            // the button and is 34x18pt with the head at its right; the offsets below
             // were chosen from the artwork's pixels so the dot sits in the empty space
-            // under the head, beside the front leg (+x = right, +y = down).
+            // under the head, beside the front leg (+x = right, +y = down). They are
+            // the original 42x22pt icon's offsets (14.5, 5.5) scaled by 0.8.
             micDot.translatesAutoresizingMaskIntoConstraints = false
             button.addSubview(micDot)
             NSLayoutConstraint.activate([
                 micDot.widthAnchor.constraint(equalToConstant: MicActiveDotView.diameter),
                 micDot.heightAnchor.constraint(equalToConstant: MicActiveDotView.diameter),
-                micDot.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 14.5),
-                micDot.centerYAnchor.constraint(equalTo: button.centerYAnchor, constant: 5.5),
+                micDot.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 11.6),
+                micDot.centerYAnchor.constraint(equalTo: button.centerYAnchor, constant: 4.4),
             ])
             button.toolTip = Self.micTooltip(inUse: false)
             micMonitor.onChange = { [weak self] inUse in

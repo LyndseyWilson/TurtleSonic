@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-11-28
+
+### Changed
+
+- The menu bar icon is 20% smaller. It's rendered from `TurtleSonic.svg` at its exact size, with the waveform bars aligned to whole pixels so they stay sharp.
+
+## [0.8.1] - 2026-11-28
+
+### Changed
+
+- The app icon and menu bar icon are now generated from the new `TurtleSonic.svg` artwork. Both keep exactly the size and position they had before.
+
 ## [0.8.0] - 2026-11-28
 
 ### Added
