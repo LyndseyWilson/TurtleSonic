@@ -9,7 +9,8 @@
 //   - Left click toggles an `NSPopover` hosting the existing SwiftUI
 //     `ContentView` (the same content/sizing previously shown by
 //     `MenuBarExtra(.window)`).
-//   - Right click shows a native "Quit" `NSMenu`.
+//   - Right click shows a native `NSMenu` (About, Start at Login and Logging
+//     switches, Include/Exclude Apps, Quit).
 //
 //  SwiftUI's `MenuBarExtra` has no first-party way to distinguish a primary
 //  (left) click from a secondary (right/control) click — attempting to
@@ -313,21 +314,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.performClick(nil)
     }
 
-    /// Fired by the `NSSwitch` inside `LoggingToggleMenuItemView` when the
-    /// user flips it. `sender.state` already reflects the switch's *new*
-    /// state by the time this fires (the control updates itself before
-    /// invoking target-action), so this just persists it. `fileprivate`
-    /// (rather than `private`) so `QuitMenu.make(target:)`, a separate
-    /// top-level type in this same file, can reference it via `#selector`.
-    @objc fileprivate func loggingSwitchToggled(_ sender: NSSwitch) {
-        AppSettingsStore.shared.setLoggingEnabled(sender.state == .on)
+    /// Fired by the `AccentSwitch` in the "Logging" row when the user flips it.
+    /// `sender.isOn` already reflects the switch's *new* state by the time this
+    /// fires, so this just persists it. `fileprivate` (rather than `private`) so
+    /// `QuitMenu.make(target:)`, a separate top-level type in this same file, can
+    /// reference it via `#selector`.
+    @objc fileprivate func loggingSwitchToggled(_ sender: AccentSwitch) {
+        AppSettingsStore.shared.setLoggingEnabled(sender.isOn)
+    }
+
+    /// Fired by the "Start at Login" switch. The system may refuse (or want the user's
+    /// approval in System Settings), so the switch is set to the real resulting state.
+    @objc fileprivate func launchAtLoginSwitchToggled(_ sender: AccentSwitch) {
+        sender.isOn = LaunchAtLogin.setEnabled(sender.isOn)
     }
 }
 
 /// Builds the right-click context menu shown on the menu bar icon. Because
 /// TurtleSonic is an `LSUIElement` (agent) app with no Dock icon and no
-/// application menu, this is the app's only Quit affordance (and, now, its
-/// only "Logging" toggle affordance).
+/// application menu, this is the app's only Quit affordance, and where the
+/// "Start at Login" and "Logging" switches live.
 enum QuitMenu {
     static func make(target: AppDelegate) -> NSMenu {
         let menu = NSMenu()
@@ -342,13 +348,24 @@ enum QuitMenu {
 
         menu.addItem(.separator())
 
+        // Rebuilt fresh on every right-click, so each switch always reflects the
+        // current state (the persisted Logging setting; the system's Login Items)
+        // rather than a stale launch-time value. The `title` is kept for
+        // accessibility/fallback even though a custom `view` supplies the content.
+        let launchItem = NSMenuItem()
+        launchItem.title = "Start at Login"
+        launchItem.view = ToggleMenuItemView(
+            title: "Start at Login",
+            isOn: LaunchAtLogin.isEnabled,
+            target: target,
+            action: #selector(AppDelegate.launchAtLoginSwitchToggled(_:))
+        )
+        menu.addItem(launchItem)
+
         let loggingItem = NSMenuItem()
-        // Kept for accessibility/fallback purposes even though a custom
-        // `view` supplies the actual on-screen content below.
         loggingItem.title = "Logging"
-        // Rebuilt fresh on every right-click, so this always reflects the
-        // currently persisted setting rather than a stale launch-time value.
-        loggingItem.view = LoggingToggleMenuItemView(
+        loggingItem.view = ToggleMenuItemView(
+            title: "Logging",
             isOn: AppSettingsStore.shared.settings.loggingEnabled,
             target: target,
             action: #selector(AppDelegate.loggingSwitchToggled(_:))
@@ -374,70 +391,6 @@ enum QuitMenu {
         menu.addItem(quitItem)
 
         return menu
-    }
-}
-
-/// The "Logging" row's custom `NSMenuItem.view`: a "Logging" label paired
-/// with a native pill-shaped `NSSwitch` (the same control macOS System
-/// Settings uses), replacing the plain checkmark AppKit draws for a menu
-/// item's `.state`.
-///
-/// Per Apple's "Views in Menu Items" guidance, once an `NSMenuItem` has a
-/// custom `view`, that item no longer participates in the menu's own
-/// highlighting/selection or click handling -- the view fields its own mouse
-/// events instead. Concretely, that means clicking the switch flips it and
-/// fires `NSSwitch`'s own target-action *without* the enclosing `NSMenu`
-/// closing, unlike an ordinary menu item click. That is the correct,
-/// intentional behavior here (matching e.g. the Wi-Fi/Bluetooth toggle rows
-/// in System Settings' own menu bar extras): the user sees the switch
-/// animate to its new state and can flip it again without having to reopen
-/// the menu, rather than the menu vanishing on every tap.
-///
-/// Sized to match a standard macOS menu item row (22pt tall) with the same
-/// left/right insets used elsewhere in this menu's text items. Per that same
-/// guidance, "a menu item with a view sizes itself according to the view's
-/// frame, and the width of the other menu items" -- so this view is given an
-/// explicit frame and an `NSViewWidthSizable` autoresizing mask (rather than
-/// relying solely on Auto Layout for its own top-level sizing) so it stretches
-/// to match the menu's actual width, keeping the switch flush with the right
-/// edge instead of floating mid-row. Its two subviews are still laid out
-/// with Auto Layout constraints pinned to that frame.
-private final class LoggingToggleMenuItemView: NSView {
-    private static let rowHeight: CGFloat = 22
-    private static let rowWidth: CGFloat = 160
-    private static let horizontalInset: CGFloat = 14
-
-    init(isOn: Bool, target: AnyObject, action: Selector) {
-        super.init(frame: NSRect(x: 0, y: 0, width: Self.rowWidth, height: Self.rowHeight))
-        autoresizingMask = [.width]
-
-        let label = NSTextField(labelWithString: "Logging")
-        label.font = .menuFont(ofSize: 0)
-        label.translatesAutoresizingMaskIntoConstraints = false
-
-        let toggleSwitch = NSSwitch()
-        toggleSwitch.controlSize = .small
-        toggleSwitch.state = isOn ? .on : .off
-        toggleSwitch.target = target
-        toggleSwitch.action = action
-        toggleSwitch.setAccessibilityLabel("Logging")
-        toggleSwitch.translatesAutoresizingMaskIntoConstraints = false
-
-        addSubview(label)
-        addSubview(toggleSwitch)
-
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.horizontalInset),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
-
-            toggleSwitch.leadingAnchor.constraint(greaterThanOrEqualTo: label.trailingAnchor, constant: 8),
-            toggleSwitch.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.horizontalInset),
-            toggleSwitch.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
     }
 }
 

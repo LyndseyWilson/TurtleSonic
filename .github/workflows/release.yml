@@ -1,11 +1,14 @@
 name: Release
 
-# Builds TurtleSonic and publishes a GitHub Release (DMG) whenever main is pushed
-# with a MARKETING_VERSION that has not been released yet.
+# Builds TurtleSonic and creates a DRAFT GitHub Release (DMG) whenever main is pushed
+# with a MARKETING_VERSION that has not been released yet. The draft is private to
+# the repo's writers: open it under Releases and press Publish to release it (this
+# is what creates the tag and makes it visible to the in-app updater), or delete it.
 #
 # A small, cheap `check` job (Linux) runs first and reads the version from the
-# project file. If a release for that version already exists, the workflow ends
-# there and the macOS build never starts. Only a new version starts the build.
+# project file. If a release (published or draft) for that version already exists,
+# the workflow ends there and the macOS build never starts. Only a new version
+# starts the build. Delete a draft to have the next push of that version rebuild it.
 # Only `main` triggers it, so work on other branches is never released.
 #
 # Setup and optional signing/notarization secrets: see RELEASING.md.
@@ -51,9 +54,10 @@ jobs:
           ' TurtleSonic.xcodeproj/project.pbxproj)
           [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "Could not read MARKETING_VERSION (got '$VERSION')"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
+          # `gh release list` includes drafts; `gh release view <tag>` does not find them.
+          if gh release list --limit 200 --json tagName --jq '.[].tagName' | grep -qxF "v$VERSION"; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::v$VERSION is already released, so no build was started. Bump MARKETING_VERSION to release."
+            echo "::notice::v$VERSION already has a release or draft, so no build was started. Bump MARKETING_VERSION for a new release."
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
             echo "::notice::v$VERSION is new; starting the build."
@@ -95,9 +99,9 @@ jobs:
           [ "$VERSION" = "${{ needs.check.outputs.version }}" ] || {
             echo "Version mismatch: Xcode says $VERSION, check job said ${{ needs.check.outputs.version }}"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
+          if gh release list --limit 200 --json tagName --jq '.[].tagName' | grep -qxF "v$VERSION"; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::v$VERSION is already released; building and testing only. Bump MARKETING_VERSION to publish."
+            echo "::notice::v$VERSION already has a release or draft; building and testing only. Bump MARKETING_VERSION for a new release."
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
@@ -195,13 +199,16 @@ jobs:
           EOF
           fi
 
-      - name: Create GitHub Release
+      - name: Create draft GitHub Release
         if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${{ steps.version.outputs.version }}"
+          # --draft: nothing is public (and no tag is created) until the draft is
+          # published by hand from the Releases page.
           gh release create "v$V" "TurtleSonic-$V.dmg" \
+            --draft \
             --target "${{ github.sha }}" \
             --title "TurtleSonic $V" \
             --notes-file notes.md

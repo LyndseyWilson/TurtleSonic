@@ -1,8 +1,8 @@
 # Releasing TurtleSonic
 
-Pushing to `main` runs `.github/workflows/release.yml` on GitHub Actions. It runs the unit tests, builds a Release `TurtleSonic.app`, packages it as `TurtleSonic-<version>.dmg`, and publishes it as a GitHub Release tagged `v<version>`.
+Pushing to `main` runs `.github/workflows/release.yml` on GitHub Actions. It runs the unit tests, builds a Release `TurtleSonic.app`, packages it as `TurtleSonic-<version>.dmg`, and creates a **draft** GitHub Release for `v<version>`. Nothing is public until you open the draft under **Releases** and press **Publish release** (that is also when the `v<version>` tag is created); or delete the draft to discard it.
 
-**The version comes from `MARKETING_VERSION`** (app target in the Xcode project). A quick check job reads it first; if `v<version>` already has a release, the workflow stops there and the macOS build never starts, so only a new version triggers a build. Only pushes to `main` run the workflow, so other branches never release. A release is: bump the version + CHANGELOG, push to `main`. (Pushes that only change `.md` files don't run the workflow at all.)
+**The version comes from `MARKETING_VERSION`** (app target in the Xcode project). A quick check job reads it first; if `v<version>` already has a release or draft, the workflow stops there and the macOS build never starts, so only a new version triggers a build. Only pushes to `main` run the workflow, so other branches never release. A release is: bump the version + CHANGELOG, push to `main`. (Pushes that only change `.md` files don't run the workflow at all.)
 
 ## One-time setup
 
@@ -17,7 +17,10 @@ Pushing to `main` runs `.github/workflows/release.yml` on GitHub Actions. It run
 ## Cutting a release
 
 1. Bump `MARKETING_VERSION` (both Debug and Release of the app target) and add a section to `CHANGELOG.md` headed `## [x.y.z] - date`.
-2. Push to `main`. The workflow publishes the CHANGELOG section for that version as the release notes.
+2. Push to `main`. The workflow creates a draft release with the CHANGELOG section for that version as the notes.
+3. Under **Releases**, review the draft and press **Publish release**, or delete it. A deleted draft is rebuilt by the next push (or manual run) of the same version.
+
+The in-app updater only sees published releases, so a draft is never offered to users.
 
 ## Installing (for users)
 

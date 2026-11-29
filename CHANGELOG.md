@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-28
+
+### Added
+
+- **Start at Login** switch in the right-click menu. It adds or removes TurtleSonic from the system's Login Items, and always shows the real current state (so it stays correct if you change it in System Settings > General > Login Items). If macOS needs your approval, System Settings opens to the Login Items page.
+
+### Fixed
+
+- The right-click menu's switches now always show the system accent color when on. They were the system's own switch, which turns gray whenever its window isn't active (always the case in a menu), so the color showed only sometimes.
+
+### Changed
+
+- The release workflow now creates a **draft** GitHub Release instead of publishing one. Review it under Releases, then press Publish (which also creates the tag) or delete it. A version that already has a published release or a draft is not rebuilt. Drafts are never offered by in-app updates. See `RELEASING.md`.
+
 ## [0.7.2] - 2026-11-28
 
 ### Changed
