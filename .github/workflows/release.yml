@@ -1,0 +1,211 @@
+name: Release
+
+# Builds TurtleSonic and publishes a GitHub Release (DMG) whenever main is pushed
+# with a MARKETING_VERSION that has not been released yet.
+#
+# A small, cheap `check` job (Linux) runs first and reads the version from the
+# project file. If a release for that version already exists, the workflow ends
+# there and the macOS build never starts. Only a new version starts the build.
+# Only `main` triggers it, so work on other branches is never released.
+#
+# Setup and optional signing/notarization secrets: see RELEASING.md.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write # create the tag + release
+
+jobs:
+  check:
+    # Decides whether this push carries a new version. Cheap: no macOS runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version and look for an existing release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The app target's MARKETING_VERSION (the test target has its own, unrelated one):
+          # the build-settings block that also sets the app's bundle identifier.
+          VERSION=$(awk '
+            /buildSettings = \{/ { v=""; app=0 }
+            /MARKETING_VERSION = / { v=$3; sub(/;$/, "", v) }
+            /PRODUCT_BUNDLE_IDENTIFIER = com\.TurtleSonic\.TurtleSonic;/ { app=1 }
+            /^[ \t]*};[ \t]*$/ { if (app && v != "") { print v; exit } }
+          ' TurtleSonic.xcodeproj/project.pbxproj)
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "Could not read MARKETING_VERSION (got '$VERSION')"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$VERSION is already released, so no build was started. Bump MARKETING_VERSION to release."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$VERSION is new; starting the build."
+          fi
+
+  release:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    # If the build fails to find the SDK, check the runner label and installed
+    # Xcode versions: https://github.com/actions/runner-images
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      SCHEME: TurtleSonic
+      PROJECT: TurtleSonic.xcodeproj
+      # 'true' when the Developer ID + notarization secrets are configured.
+      HAS_SIGNING: ${{ secrets.DEVELOPER_ID_CERT_P12 != '' && secrets.NOTARY_PASSWORD != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Read version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # -target (not the scheme) so we get the app's version, not the test target's.
+          VERSION=$(xcodebuild -project "$PROJECT" -target TurtleSonic -configuration Release -showBuildSettings \
+            | awk '/^ *MARKETING_VERSION = /{print $3; exit}')
+          [ -n "$VERSION" ] || { echo "Could not read MARKETING_VERSION"; exit 1; }
+          # Safety net: the build must be for the version the check job saw.
+          [ "$VERSION" = "${{ needs.check.outputs.version }}" ] || {
+            echo "Version mismatch: Xcode says $VERSION, check job said ${{ needs.check.outputs.version }}"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$VERSION is already released; building and testing only. Bump MARKETING_VERSION to publish."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run tests
+        run: |
+          xcodebuild test \
+            -project "$PROJECT" -scheme "$SCHEME" -destination 'platform=macOS' \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+
+      # ---- Signing setup (only when secrets are configured) --------------------
+      - name: Import Developer ID certificate
+        if: steps.version.outputs.publish == 'true' && env.HAS_SIGNING == 'true'
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASSWORD=$(uuidgen)
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm "$RUNNER_TEMP/cert.p12"
+
+      # ---- Build ---------------------------------------------------------------
+      - name: Build (Developer ID, hardened runtime)
+        if: steps.version.outputs.publish == 'true' && env.HAS_SIGNING == 'true'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          xcodebuild build \
+            -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Developer ID Application" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            ENABLE_HARDENED_RUNTIME=YES \
+            OTHER_CODE_SIGN_FLAGS="--timestamp" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+      - name: Build (ad-hoc signed)
+        if: steps.version.outputs.publish == 'true' && env.HAS_SIGNING != 'true'
+        run: |
+          xcodebuild build \
+            -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+      # ---- Package -------------------------------------------------------------
+      - name: Create DMG
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          APP="build/Build/Products/Release/TurtleSonic.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          mkdir dmg-root
+          cp -R "$APP" dmg-root/
+          ln -s /Applications dmg-root/Applications
+          hdiutil create -volname "TurtleSonic" -srcfolder dmg-root -ov -format UDZO \
+            "TurtleSonic-${{ steps.version.outputs.version }}.dmg"
+
+      - name: Sign, notarize and staple DMG
+        if: steps.version.outputs.publish == 'true' && env.HAS_SIGNING == 'true'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: |
+          DMG="TurtleSonic-${{ steps.version.outputs.version }}.dmg"
+          codesign --force --sign "Developer ID Application" --timestamp "$DMG"
+          xcrun notarytool submit "$DMG" \
+            --apple-id "$NOTARY_APPLE_ID" --team-id "$TEAM_ID" --password "$NOTARY_PASSWORD" --wait
+          xcrun stapler staple "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose "$DMG"
+
+      # ---- Publish -------------------------------------------------------------
+      - name: Write release notes
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          V="${{ steps.version.outputs.version }}"
+          # Section for this version from CHANGELOG.md.
+          awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Release v$V" > notes.md
+          if [ "$HAS_SIGNING" != "true" ]; then
+            cat >> notes.md <<'EOF'
+
+          ---
+          **Installing:** open the DMG and drag TurtleSonic to Applications. This build is not
+          notarized, so macOS will block the first launch. Right-click the app, choose Open, then
+          confirm; or run `xattr -dr com.apple.quarantine /Applications/TurtleSonic.app`.
+          EOF
+          fi
+
+      - name: Create GitHub Release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.version.outputs.version }}"
+          gh release create "v$V" "TurtleSonic-$V.dmg" \
+            --target "${{ github.sha }}" \
+            --title "TurtleSonic $V" \
+            --notes-file notes.md
+
+      - name: Clean up signing keychain
+        if: always() && env.HAS_SIGNING == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/build.keychain-db" || true

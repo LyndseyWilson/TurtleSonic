@@ -7,10 +7,21 @@
 	objects = {
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F600000000C004 /* TurtleSonicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TurtleSonicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D4041A4F302C3FD00075AF25 /* TurtleSonic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TurtleSonic.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		A1B2C3D4E5F600000000C001 /* TurtleSonicCore */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TurtleSonicCore;
+			sourceTree = "<group>";
+		};
+		A1B2C3D4E5F600000000C002 /* TurtleSonicTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TurtleSonicTests;
+			sourceTree = "<group>";
+		};
 		D4041A51302C3FD00075AF25 /* TurtleSonic */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = TurtleSonic;
@@ -19,6 +30,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		A1B2C3D4E5F600000000C006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D4041A4C302C3FD00075AF25 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -33,6 +51,8 @@
 			isa = PBXGroup;
 			children = (
 				D4041A51302C3FD00075AF25 /* TurtleSonic */,
+				A1B2C3D4E5F600000000C001 /* TurtleSonicCore */,
+				A1B2C3D4E5F600000000C002 /* TurtleSonicTests */,
 				D4041A50302C3FD00075AF25 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				D4041A4F302C3FD00075AF25 /* TurtleSonic.app */,
+				A1B2C3D4E5F600000000C004 /* TurtleSonicTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,6 +69,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		A1B2C3D4E5F600000000C003 /* TurtleSonicTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D4E5F600000000C008 /* Build configuration list for PBXNativeTarget "TurtleSonicTests" */;
+			buildPhases = (
+				A1B2C3D4E5F600000000C005 /* Sources */,
+				A1B2C3D4E5F600000000C006 /* Frameworks */,
+				A1B2C3D4E5F600000000C007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D4E5F600000000C001 /* TurtleSonicCore */,
+				A1B2C3D4E5F600000000C002 /* TurtleSonicTests */,
+			);
+			name = TurtleSonicTests;
+			packageProductDependencies = (
+			);
+			productName = TurtleSonicTests;
+			productReference = A1B2C3D4E5F600000000C004 /* TurtleSonicTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		D4041A4E302C3FD00075AF25 /* TurtleSonic */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = D4041A5A302C3FD10075AF25 /* Build configuration list for PBXNativeTarget "TurtleSonic" */;
@@ -61,6 +105,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				A1B2C3D4E5F600000000C001 /* TurtleSonicCore */,
 				D4041A51302C3FD00075AF25 /* TurtleSonic */,
 			);
 			name = TurtleSonic;
@@ -80,6 +125,9 @@
 				LastSwiftUpdateCheck = 2660;
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
+					A1B2C3D4E5F600000000C003 = {
+						CreatedOnToolsVersion = 26.6;
+					};
 					D4041A4E302C3FD00075AF25 = {
 						CreatedOnToolsVersion = 26.6;
 					};
@@ -100,11 +148,19 @@
 			projectRoot = "";
 			targets = (
 				D4041A4E302C3FD00075AF25 /* TurtleSonic */,
+				A1B2C3D4E5F600000000C003 /* TurtleSonicTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		A1B2C3D4E5F600000000C007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D4041A4D302C3FD00075AF25 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -115,6 +171,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		A1B2C3D4E5F600000000C005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D4041A4B302C3FD00075AF25 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -125,6 +188,38 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
+		A1B2C3D4E5F600000000C009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.TurtleSonic.TurtleSonicTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "";
+			};
+			name = Debug;
+		};
+		A1B2C3D4E5F600000000C00A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.TurtleSonic.TurtleSonicTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "";
+			};
+			name = Release;
+		};
 		D4041A58302C3FD10075AF25 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -251,16 +346,18 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_FILE = "Config/TurtleSonic-Info.plist";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Lyndsey Wilson. Licensed under the GNU GPL v3.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.TurtleSonic.TurtleSonic;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -281,16 +378,18 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_FILE = "Config/TurtleSonic-Info.plist";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Lyndsey Wilson. Licensed under the GNU GPL v3.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.TurtleSonic.TurtleSonic;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -306,6 +405,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		A1B2C3D4E5F600000000C008 /* Build configuration list for PBXNativeTarget "TurtleSonicTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D4E5F600000000C009 /* Debug */,
+				A1B2C3D4E5F600000000C00A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		D4041A4A302C3FD00075AF25 /* Build configuration list for PBXProject "TurtleSonic" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

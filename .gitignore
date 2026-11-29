@@ -1,0 +1,54 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode user-specific state
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Build output
+build/
+DerivedData/
+.build/
+*.xcarchive
+*.dmg
+
+# Swift Package Manager
+.swiftpm/
+Packages/
+Package.pcm
+
+# CocoaPods / Carthage (not used yet)
+Pods/
+Carthage/Build/
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Signing material (never commit)
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.certSigningRequest
+
+# Claude Code local settings and agents
+.claude/settings.local.json
+.claude/agents/
+
+# Editors
+.idea/
+.vscode/
+*.swp

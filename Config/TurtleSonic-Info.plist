@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	Supplemental keys merged into the generated Info.plist (GENERATE_INFOPLIST_FILE = YES).
+	NSAudioCaptureUsageDescription lives here, not in an INFOPLIST_KEY_* build setting,
+	because Xcode has no INFOPLIST_KEY_ mapping for it -- the build setting is silently
+	dropped, so without this file macOS never shows the "System Audio Recording"
+	permission prompt and every process tap delivers silence.
+	-->
+	<!--
+	The public GitHub repository ("owner/name") that "Check for Updates" in the About window
+	reads releases from. Leave empty to disable update checking.
+	-->
+	<key>TurtleSonicGitHubRepository</key>
+	<string>LyndseyWilson/TurtleSonic</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>TurtleSonic captures per-app audio so it can adjust that app's volume independently of the system volume.</string>
+</dict>
+</plist>
