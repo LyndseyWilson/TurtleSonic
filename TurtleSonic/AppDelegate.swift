@@ -50,6 +50,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// popover is shown.
     private var localDismissMonitor: Any?
     private var resignActiveObserver: NSObjectProtocol?
+    /// Diagnostic observers (menu tracking, app/window activation); see `installDiagnostics`.
+    private var diagnosticObservers: [NSObjectProtocol] = []
+    private let logger = AppLogger(subsystem: "com.TurtleSonic.TurtleSonic", category: "Popover")
     private let processMonitor = AudioProcessMonitor()
     private let mixerEngine = AudioMixerEngine()
     private let systemVolume = SystemVolumeController()
@@ -109,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.behavior = .applicationDefined
         popover.animates = false
         popover.delegate = self
+        installDiagnostics()
         popover.contentViewController = NSHostingController(
             rootView: ContentView(processMonitor: processMonitor, mixerEngine: mixerEngine, systemVolume: systemVolume)
                 .preferredColorScheme(.dark)
@@ -218,18 +222,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func togglePopover() {
         guard let button = statusItem.button else { return }
         if popover.isShown {
-            closePopover()
+            closePopover(reason: "status item click")
         } else {
             // Become the active app first so the popover's window can become key.
-            NSApp.activate()
+            // `activate()` is cooperative and may not complete until the user's first
+            // click in the popover; that late activation cancelled the device
+            // dropdown the moment it opened. `ignoringOtherApps: true` activates now.
+            NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
+            logger.info("Popover shown (appActive=\(NSApp.isActive))")
             installDismissHandlers()
         }
     }
 
     /// Closes immediately (no animation) and tears down the dismiss handlers.
-    private func closePopover() {
+    private func closePopover(reason: String) {
+        logger.info("Popover closing: \(reason) (appActive=\(NSApp.isActive), keyWindow=\(NSApp.keyWindow.map { String(describing: type(of: $0)) } ?? "none"))")
         popover.close()
         removeDismissHandlers()
     }
@@ -245,7 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.closePopover()
+                self?.closePopover(reason: "global mouse-down in another app")
             }
         }
         localDismissMonitor = NSEvent.addLocalMonitorForEvents(
@@ -255,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             if event.type == .keyDown {
                 // Esc
                 if event.keyCode == 53 {
-                    self.closePopover()
+                    self.closePopover(reason: "Esc key")
                     return nil
                 }
                 return event
@@ -264,7 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             // Include/Exclude window, dismisses. Clicks in the popover, on the status
             // item, or in popup menus belonging to either pass through untouched.
             if let window = event.window, window.styleMask.contains(.titled) {
-                self.closePopover()
+                self.closePopover(reason: "click in titled window '\(window.title)'")
             }
             return event
         }
@@ -272,7 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.closePopover()
+                self?.closePopover(reason: "app resigned active")
             }
         }
     }
@@ -292,6 +301,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
     }
 
+    /// Diagnostics for the "device dropdown closes the moment it opens" report: logs
+    /// every menu tracking start/end and app/key-window change with the popover state,
+    /// so the log shows exactly what ends the menu and how soon after it began.
+    private func installDiagnostics() {
+        let center = NotificationCenter.default
+        func log(_ name: Notification.Name, _ label: String) -> NSObjectProtocol {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    var detail = ""
+                    if let menu = note.object as? NSMenu {
+                        detail = " menu='\(menu.title)' items=\(menu.numberOfItems)"
+                    } else if let window = note.object as? NSWindow {
+                        detail = " window=\(type(of: window))"
+                    }
+                    self.logger.info("\(label)\(detail) (popoverShown=\(self.popover.isShown), appActive=\(NSApp.isActive))")
+                }
+            }
+        }
+        diagnosticObservers = [
+            log(NSMenu.didBeginTrackingNotification, "Menu began tracking"),
+            log(NSMenu.didEndTrackingNotification, "Menu ended tracking"),
+            log(NSApplication.didBecomeActiveNotification, "App became active"),
+            log(NSApplication.didResignActiveNotification, "App resigned active"),
+            log(NSWindow.didBecomeKeyNotification, "Window became key"),
+            log(NSWindow.didResignKeyNotification, "Window resigned key"),
+        ]
+    }
+
     // MARK: - NSPopoverDelegate
 
     /// Fires however the popover closed, so the handlers never outlive the popover.
@@ -304,7 +342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Never show the menu on top of an open popover. Closed instantly (no
         // animation) so the menu never opens while the popover is mid-close.
         if popover.isShown {
-            closePopover()
+            closePopover(reason: "right-click quit menu")
         }
         let menu = QuitMenu.make(target: self)
         menu.delegate = quitMenuDelegate

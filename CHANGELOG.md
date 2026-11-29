@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-11-29
+
+### Fixed
+
+- The input and output dropdowns no longer close the moment they open. The app now becomes active as soon as the popover opens, instead of finishing activating on your first click, which cancelled the open menu.
+
+### Changed
+
+- With Logging turned on, the log now also records when menus start and stop tracking and when the app or its windows gain or lose focus. This is to track down the input/output dropdown closing right after it opens.
+
+## [0.8.3] - 2026-11-29
+
+### Changed
+
+- With Logging turned on, the log now records when the menu bar popover opens and why it closes. This is to track down the input/output dropdown closing right after you open it.
+
 ## [0.8.2] - 2026-11-28
 
 ### Changed
